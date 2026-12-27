@@ -1,0 +1,12 @@
+controls:
+  - id: STORAGE-001
+    title: Storage must be encrypted at rest
+    severity: high
+    resource_type: storage_bucket
+    check:
+      property: encryption_at_rest
+      equals: true
+    frameworks:
+      iso_27001_2022: ["A.8.24"]
+      nist_csf_2_0: ["PR.DS-01"]
+      lgpd: ["Art. 46"]

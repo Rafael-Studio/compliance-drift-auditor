@@ -39,8 +39,8 @@ pytest
 
 ## CI (GitHub Actions)
 
-These gates are required on every pull request. The workflow is added with the first
-application code.
+These gates run on every pull request and on pushes to `main`, as defined in
+[ci.yml](.github/workflows/ci.yml).
 
 | Gate     | Purpose                                        |
 | -------- | ---------------------------------------------- |

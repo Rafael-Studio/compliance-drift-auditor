@@ -1,6 +1,7 @@
 # Architecture
 
-> Status: initial design. No application code exists yet.
+> Status: the core audit engine is implemented (`models`, `loader`, `evaluator` and the
+> first control, `STORAGE-001`). `cli`, `drift` and `report` are planned for the next milestone.
 
 ## Purpose
 
@@ -26,12 +27,12 @@ snapshot (JSON/YAML) ──> loader ──> evaluator / drift ──> report ─
 
 ```text
 src/compliance_drift_auditor/
-├── cli.py         Parses arguments, connects the modules, sets the exit code
+├── cli.py         (planned) Parses arguments, connects the modules, sets the exit code
 ├── loader.py      Reads and validates snapshots and control files
-├── models.py      Typed data: Resource, Snapshot, Control, Finding, Change
+├── models.py      Typed data: Resource, Snapshot, Control, Finding
 ├── evaluator.py   Snapshot + controls -> findings
-├── drift.py       Baseline + current snapshot -> changes and affected controls
-├── report.py      Renders results as text or JSON
+├── drift.py       (planned) Baseline + current snapshot -> changes and affected controls
+├── report.py      (planned) Renders results as text or JSON
 └── controls/      Control definitions (YAML)
 tests/             Mirrors the package, with synthetic snapshots
 ```
@@ -40,6 +41,8 @@ tests/             Mirrors the package, with synthetic snapshots
 the outside world, which keeps the core easy to test.
 
 ## Commands
+
+Planned for the next milestone.
 
 | Command                      | Result                                              |
 | ---------------------------- | --------------------------------------------------- |
@@ -69,6 +72,9 @@ resources:
       public_access: false
 ```
 
+Unknown fields, duplicate keys, duplicate IDs and empty snapshots are rejected, so a bad
+export cannot look compliant.
+
 Drift matches resources by `id`, then reports those added, removed or changed.
 
 ## Controls as data
@@ -76,20 +82,23 @@ Drift matches resources by `id`, then reports those added, removed or changed.
 Each technical check is written once and mapped to every framework it supports:
 
 ```yaml
-id: STORAGE-001
-title: Storage must be encrypted at rest
-severity: high
-resource_type: storage_bucket
-check:
-  property: encryption_at_rest
-  equals: true
-frameworks:
-  iso_27001_2022: ["A.8.24"]
-  nist_csf_2_0: ["PR.DS-01"]
-  lgpd: ["Art. 46"]
+controls:
+  - id: STORAGE-001
+    title: Storage must be encrypted at rest
+    severity: high
+    resource_type: storage_bucket
+    check:
+      property: encryption_at_rest
+      equals: true
+    frameworks:
+      iso_27001_2022: ["A.8.24"]
+      nist_csf_2_0: ["PR.DS-01"]
+      lgpd: ["Art. 46"]
 ```
 
 - A missing property is a finding, not a pass: absent evidence cannot show compliance.
+- Comparison is type-strict: `"true"` and `1` do not satisfy `true`.
+- Resources whose type no control covers are not evaluated.
 - Checks use a small, fixed set of operators. Control files never contain executable code.
 - Files cite framework identifiers with original descriptions, not the standards' text.
 
