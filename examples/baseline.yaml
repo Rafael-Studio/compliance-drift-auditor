@@ -1,0 +1,37 @@
+# Synthetic data. An approved snapshot in which every resource meets its controls.
+resources:
+  - id: customer-documents
+    type: storage_bucket
+    properties:
+      encryption_at_rest: true
+      public_access: false
+
+  - id: audit-logs
+    type: storage_bucket
+    properties:
+      encryption_at_rest: true
+      public_access: false
+
+  - id: legacy-exports
+    type: storage_bucket
+    properties:
+      encryption_at_rest: true
+      public_access: false
+
+  - id: customer-db
+    type: database
+    properties:
+      encryption_at_rest: true
+      automated_backups: true
+
+  - id: analytics-db
+    type: database
+    properties:
+      encryption_at_rest: true
+      automated_backups: true
+      owner: data-team
+
+  - id: cloud-admin
+    type: privileged_account
+    properties:
+      mfa_enabled: true

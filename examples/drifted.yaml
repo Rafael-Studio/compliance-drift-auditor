@@ -1,0 +1,38 @@
+# Synthetic data. The same environment after unapproved changes to baseline.yaml.
+resources:
+  - id: customer-documents
+    type: storage_bucket
+    properties:
+      encryption_at_rest: true
+      public_access: true # was false
+
+  - id: audit-logs
+    type: storage_bucket
+    properties: # encryption_at_rest is no longer reported
+      public_access: false
+
+  # legacy-exports was removed.
+
+  - id: marketing-assets # new: meets its controls, but is not in the baseline
+    type: storage_bucket
+    properties:
+      encryption_at_rest: true
+      public_access: false
+
+  - id: customer-db
+    type: database
+    properties:
+      encryption_at_rest: true
+      automated_backups: false # was true
+
+  - id: analytics-db
+    type: database
+    properties:
+      encryption_at_rest: true
+      automated_backups: true
+      owner: platform-team # was data-team: affects no control
+
+  - id: cloud-admin
+    type: privileged_account
+    properties:
+      mfa_enabled: false # was true

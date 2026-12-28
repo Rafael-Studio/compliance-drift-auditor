@@ -1,7 +1,7 @@
 # Architecture
 
-> Status: all core modules are implemented, and both commands run end to end. One control
-> is defined so far: `STORAGE-001`.
+> Status: all core modules are implemented, and both commands run end to end. Built-in
+> controls cover storage, databases and privileged accounts.
 
 ## Purpose
 
@@ -34,6 +34,7 @@ src/compliance_drift_auditor/
 ├── drift.py       Baseline + current snapshot -> changes and affected controls
 ├── report.py      Renders results as text or JSON
 └── controls/      Control definitions (YAML)
+examples/          Synthetic snapshots for trying both commands
 tests/             Mirrors the package, with synthetic snapshots
 ```
 
@@ -112,6 +113,8 @@ controls:
 - Comparison is type-strict: `"true"` and `1` do not satisfy `true`.
 - Resources whose type no control covers are not evaluated. `audit` lists them, but they do
   not change the exit code.
+- A control applies to every resource of its type; checks cannot be conditional. Snapshots
+  therefore list privileged accounts as their own type, `privileged_account`.
 - Checks use a small, fixed set of operators. Control files never contain executable code.
 - Files cite framework identifiers with original descriptions, not the standards' text.
 

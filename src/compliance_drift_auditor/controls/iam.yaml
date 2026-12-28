@@ -1,0 +1,12 @@
+controls:
+  - id: IAM-001
+    title: Privileged accounts must use multi-factor authentication
+    severity: critical
+    resource_type: privileged_account
+    check:
+      property: mfa_enabled
+      equals: true
+    frameworks:
+      iso_27001_2022: ["A.8.5"]
+      nist_csf_2_0: ["PR.AA-03"]
+      lgpd: ["Art. 46"]

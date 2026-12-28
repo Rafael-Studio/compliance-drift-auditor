@@ -1,0 +1,24 @@
+controls:
+  - id: DB-001
+    title: Databases must be encrypted at rest
+    severity: high
+    resource_type: database
+    check:
+      property: encryption_at_rest
+      equals: true
+    frameworks:
+      iso_27001_2022: ["A.8.24"]
+      nist_csf_2_0: ["PR.DS-01"]
+      lgpd: ["Art. 46"]
+
+  - id: DB-002
+    title: Databases must have automated backups
+    severity: high
+    resource_type: database
+    check:
+      property: automated_backups
+      equals: true
+    frameworks:
+      iso_27001_2022: ["A.8.13"]
+      nist_csf_2_0: ["PR.DS-11"]
+      lgpd: ["Art. 46"]

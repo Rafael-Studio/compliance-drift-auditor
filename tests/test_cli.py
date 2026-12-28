@@ -28,10 +28,13 @@ def write_snapshot(tmp_path: Path) -> WriteSnapshot:
 def test_audit_exit_codes(
     write_snapshot: WriteSnapshot, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["audit", write_snapshot("good.json", encryption_at_rest=True)]) == 0
+    good = write_snapshot("good.json", encryption_at_rest=True, public_access=False)
+    bad = write_snapshot("bad.json", encryption_at_rest=False, public_access=False)
+
+    assert main(["audit", good]) == 0
     assert capsys.readouterr().out == "No findings\n"
 
-    assert main(["audit", write_snapshot("bad.json", encryption_at_rest=False)]) == 1
+    assert main(["audit", bad]) == 1
     assert "STORAGE-001" in capsys.readouterr().out
 
 
@@ -58,8 +61,8 @@ def test_drift_exit_codes(
 
 
 def test_json_format(write_snapshot: WriteSnapshot, capsys: pytest.CaptureFixture[str]) -> None:
-    good = write_snapshot("good.json", encryption_at_rest=True)
-    bad = write_snapshot("bad.json", encryption_at_rest=False)
+    good = write_snapshot("good.json", encryption_at_rest=True, public_access=False)
+    bad = write_snapshot("bad.json", encryption_at_rest=False, public_access=False)
 
     assert main(["audit", bad, "--format", "json"]) == 1
     assert json.loads(capsys.readouterr().out)["summary"]["findings"] == 1
