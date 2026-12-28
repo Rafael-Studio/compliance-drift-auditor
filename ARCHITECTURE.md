@@ -1,7 +1,7 @@
 # Architecture
 
-> Status: the core audit engine is implemented (`models`, `loader`, `evaluator` and the
-> first control, `STORAGE-001`). `cli`, `drift` and `report` are planned for the next milestone.
+> Status: all core modules are implemented, and both commands run end to end. One control
+> is defined so far: `STORAGE-001`.
 
 ## Purpose
 
@@ -27,35 +27,35 @@ snapshot (JSON/YAML) ──> loader ──> evaluator / drift ──> report ─
 
 ```text
 src/compliance_drift_auditor/
-├── cli.py         (planned) Parses arguments, connects the modules, sets the exit code
+├── cli.py         Parses arguments, connects the modules, sets the exit code
 ├── loader.py      Reads and validates snapshots and control files
-├── models.py      Typed data: Resource, Snapshot, Control, Finding
+├── models.py      Typed data: Resource, Snapshot, Control, Finding, Change
 ├── evaluator.py   Snapshot + controls -> findings
-├── drift.py       (planned) Baseline + current snapshot -> changes and affected controls
-├── report.py      (planned) Renders results as text or JSON
+├── drift.py       Baseline + current snapshot -> changes and affected controls
+├── report.py      Renders results as text or JSON
 └── controls/      Control definitions (YAML)
 tests/             Mirrors the package, with synthetic snapshots
 ```
 
-`evaluator` and `drift` are pure functions over `models`. Only `cli` and `loader` touch
+`evaluator`, `drift` and `report` are pure functions over `models`. Only `cli` and `loader` touch
 the outside world, which keeps the core easy to test.
 
 ## Commands
 
-Planned for the next milestone.
+Installing the package provides the `compliance-drift-auditor` command.
 
 | Command                      | Result                                              |
 | ---------------------------- | --------------------------------------------------- |
 | `audit <snapshot>`           | Findings for one snapshot                           |
 | `drift <baseline> <current>` | Changes between snapshots and the controls affected |
 
-Both accept `--format text|json`.
+Both accept `--format text|json`. Reports go to stdout and errors to stderr.
 
-| Exit code | Meaning                      |
-| --------- | ---------------------------- |
-| `0`       | Compliant, or no drift       |
-| `1`       | Findings or drift detected   |
-| `2`       | Invalid input or usage error |
+| Exit code | Meaning                                         |
+| --------- | ----------------------------------------------- |
+| `0`       | No findings, or no drift                        |
+| `1`       | Findings or drift detected                      |
+| `2`       | Invalid input, usage error or unexpected error  |
 
 Distinct codes let a pipeline tell a failed control from a failed run.
 
@@ -75,7 +75,19 @@ resources:
 Unknown fields, duplicate keys, duplicate IDs and empty snapshots are rejected, so a bad
 export cannot look compliant.
 
-Drift matches resources by `id`, then reports those added, removed or changed.
+## Drift rules
+
+Drift matches resources by `id`. Any change counts, including an improvement, because the
+snapshot no longer matches the approved baseline.
+
+| Change                              | Affected controls                                 |
+| ----------------------------------- | ------------------------------------------------- |
+| Resource added or removed           | All controls for its type                         |
+| Resource type changed               | All controls for the old or new type              |
+| Property added, removed or changed  | Controls for its type that check that property    |
+
+An affected control needs to be checked again; it has not necessarily failed. Changes that
+affect no control are still reported.
 
 ## Controls as data
 
@@ -98,7 +110,8 @@ controls:
 
 - A missing property is a finding, not a pass: absent evidence cannot show compliance.
 - Comparison is type-strict: `"true"` and `1` do not satisfy `true`.
-- Resources whose type no control covers are not evaluated.
+- Resources whose type no control covers are not evaluated. `audit` lists them, but they do
+  not change the exit code.
 - Checks use a small, fixed set of operators. Control files never contain executable code.
 - Files cite framework identifiers with original descriptions, not the standards' text.
 
@@ -106,7 +119,9 @@ controls:
 
 - Runs offline and read-only: no cloud credentials, no network calls.
 - Snapshots are untrusted input, parsed with safe loaders and validated before evaluation.
-- Reports name the resource and property at fault, but never print suspected secret values.
+- Reports name the resource and property at fault, but never print property values.
+  `Finding` and `Change` do not hold them.
+- Text output escapes control characters, so snapshot content cannot forge report lines.
 
 ## Out of scope
 

@@ -1,4 +1,4 @@
-"""Typed data shared by the loader and the evaluator."""
+"""Typed data shared by all modules."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -23,6 +23,15 @@ class Framework(StrEnum):
 class FindingReason(StrEnum):
     MISSING_PROPERTY = "missing_property"
     UNEXPECTED_VALUE = "unexpected_value"
+
+
+class ChangeType(StrEnum):
+    RESOURCE_ADDED = "resource_added"
+    RESOURCE_REMOVED = "resource_removed"
+    RESOURCE_TYPE_CHANGED = "resource_type_changed"
+    PROPERTY_ADDED = "property_added"
+    PROPERTY_REMOVED = "property_removed"
+    PROPERTY_CHANGED = "property_changed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,3 +74,17 @@ class Finding:
     control: Control
     resource_id: str
     reason: FindingReason
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    """A difference between two snapshots.
+
+    Values are left out on purpose, because they could be secrets. An affected control
+    needs to be checked again; it has not necessarily failed.
+    """
+
+    resource_id: str
+    type: ChangeType
+    affected_controls: tuple[Control, ...]
+    property: str | None = None  # set only for property changes

@@ -15,7 +15,7 @@ from compliance_drift_auditor.models import (
 def evaluate(snapshot: Snapshot, controls: Iterable[Control]) -> tuple[Finding, ...]:
     """Return a finding for each control that a matching resource does not meet.
 
-    Resources whose type no control covers produce no findings.
+    Resources whose type no control covers produce no findings; see `not_evaluated`.
     """
     controls = tuple(controls)
     return tuple(
@@ -25,6 +25,12 @@ def evaluate(snapshot: Snapshot, controls: Iterable[Control]) -> tuple[Finding, 
         if control.resource_type == resource.type
         and (reason := _failure_reason(resource, control.check)) is not None
     )
+
+
+def not_evaluated(snapshot: Snapshot, controls: Iterable[Control]) -> tuple[Resource, ...]:
+    """Return the resources whose type no control covers."""
+    covered = {control.resource_type for control in controls}
+    return tuple(resource for resource in snapshot.resources if resource.type not in covered)
 
 
 def _failure_reason(resource: Resource, check: Check) -> FindingReason | None:

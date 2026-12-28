@@ -98,6 +98,22 @@ def test_duplicate_keys_are_rejected(write_file: WriteFile, name: str, content: 
         load_snapshot(write_file(name, content))
 
 
+@pytest.mark.parametrize("value", ["&loop [*loop]", "&loop {again: *loop}"])
+def test_self_referential_yaml_is_rejected(write_file: WriteFile, value: str) -> None:
+    content = VALID_YAML + f"      nested: {value}\n"
+
+    with pytest.raises(FileFormatError, match="refers to itself"):
+        load_snapshot(write_file("a.yaml", content))
+
+
+def test_shared_yaml_aliases_are_accepted(write_file: WriteFile) -> None:
+    content = VALID_YAML + "      first: &shared [a]\n      second: [*shared, *shared]\n"
+
+    (resource,) = load_snapshot(write_file("a.yaml", content)).resources
+
+    assert resource.properties["second"] == [["a"], ["a"]]
+
+
 def test_missing_and_non_utf8_files_are_rejected(tmp_path: Path) -> None:
     with pytest.raises(FileFormatError, match="cannot read"):
         load_snapshot(tmp_path / "absent.yaml")

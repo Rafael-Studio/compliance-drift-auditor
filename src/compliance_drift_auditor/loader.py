@@ -91,6 +91,8 @@ def _parse_file(path: Path) -> object:
         return _parse_json(text) if suffix in _JSON_SUFFIXES else _parse_yaml(text)
     except _DuplicateKeyError:
         raise FileFormatError(f"{path}: duplicate key in a mapping") from None
+    except _SelfReferenceError:
+        raise FileFormatError(f"{path}: contains a value that refers to itself") from None
     except json.JSONDecodeError as error:
         raise FileFormatError(f"{path}: malformed JSON at line {error.lineno}") from None
     except yaml.YAMLError as error:
@@ -106,6 +108,10 @@ def _parse_file(path: Path) -> object:
 
 class _DuplicateKeyError(Exception):
     """A mapping repeats a key, which parsers would otherwise silently accept."""
+
+
+class _SelfReferenceError(Exception):
+    """A YAML alias makes a value contain itself."""
 
 
 def _parse_json(text: str) -> object:
@@ -124,26 +130,34 @@ def _reject_constant(_name: str) -> None:
 
 
 def _parse_yaml(text: str) -> object:
-    _reject_duplicate_yaml_keys(yaml.compose(text, Loader=yaml.SafeLoader))
+    _check_yaml_structure(yaml.compose(text, Loader=yaml.SafeLoader))
     return yaml.safe_load(text)
 
 
-def _reject_duplicate_yaml_keys(root: yaml.Node | None) -> None:
-    pending = [root]
-    visited: set[int] = set()
+def _check_yaml_structure(root: yaml.Node | None) -> None:
+    """Reject duplicate keys and values that contain themselves through an alias."""
+    pending = [(root, False)]
+    open_nodes: set[int] = set()  # the current node and its ancestors
+    checked: set[int] = set()
     while pending:
-        node = pending.pop()
-        if id(node) in visited:  # aliases can repeat a node or form a cycle
+        node, children_done = pending.pop()
+        if children_done:
+            open_nodes.remove(id(node))
+            checked.add(id(node))
             continue
-        visited.add(id(node))
+        if id(node) in open_nodes:
+            raise _SelfReferenceError
+        if id(node) in checked:
+            continue
+        open_nodes.add(id(node))
+        pending.append((node, True))
         if isinstance(node, yaml.SequenceNode):
-            pending.extend(node.value)
+            pending.extend((child, False) for child in node.value)
         elif isinstance(node, yaml.MappingNode):
             keys = [(key.tag, key.value) for key, _ in node.value if _is_scalar_node(key)]
             if len(keys) != len(set(keys)):
                 raise _DuplicateKeyError
-            for key, value in node.value:
-                pending.extend((key, value))
+            pending.extend((child, False) for pair in node.value for child in pair)
 
 
 def _is_scalar_node(node: yaml.Node) -> bool:
